@@ -24,3 +24,11 @@ jobs:
       - run: cargo test --all-features --locked
       # The library and csi-stats build without the GUI dependencies.
       - run: cargo build --no-default-features --locked
+
+  pages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # The demo is the portal's pages plus a simulator: both must still fit together.
+      - run: portal/demo/build.sh _site
+      - run: for f in _site/*.js; do node --check "$f"; done

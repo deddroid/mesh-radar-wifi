@@ -1,0 +1,21 @@
+/* Public demo only: the person on the live plan and the note that the data is simulated. */
+
+.demo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 4px 8px; }
+.demo-text { flex: 1 1 260px; margin: 0; color: var(--text-2); font-size: 13px; }
+.demo-chip { background: color-mix(in srgb, var(--k-movable) 20%, var(--surface)); color: var(--text); font-weight: 600; white-space: nowrap; }
+/* The header has one more thing to show: on a narrow page it drops the subtitle and the
+   link, and wraps onto a second row rather than cutting the chip. */
+.top { flex-wrap: wrap; }
+.brand { flex: none; }
+.brand .demo-chip { align-self: center; }
+.demo-repo { color: var(--accent); font-size: 13px; white-space: nowrap; }
+@media (max-width: 1100px) { .sub, .demo-repo { display: none; } }
+
+/* demo.js sets the radii, so the person keeps its size on screen at any zoom. */
+.demo-person { cursor: grab; outline: none; touch-action: none; }
+.demo-person.held { cursor: grabbing; }
+.demo-person .reach { fill: color-mix(in srgb, var(--accent) 16%, transparent); stroke: none; transition: fill 150ms var(--ease); }
+.demo-person .body { fill: var(--accent); stroke: var(--halo); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.demo-person .figure { fill: var(--accent-text); pointer-events: none; }
+.demo-person:hover .reach, .demo-person.held .reach { fill: color-mix(in srgb, var(--accent) 28%, transparent); }
+.demo-person:focus-visible .body { stroke: var(--text); stroke-width: 3px; }
