@@ -7,6 +7,12 @@ carry their own version numbers.
 
 ## [Unreleased]
 
+### Fixed
+
+- `csi-view` no longer grows to about 120 MB of memory over a few hours: frames older than
+  two minutes are dropped, where a device heard once a second used to keep 40 minutes of them.
+  The heatmap of a slow link now covers the last two minutes, like the charts beside it.
+
 ## [0.1.0] - 2026-12-04
 
 First public version: experimental, measured in one home with one listener.
