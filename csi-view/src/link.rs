@@ -18,8 +18,13 @@ use std::collections::{HashMap, VecDeque};
 use crate::mac::Mac;
 use crate::protocol::{CsiFrame, PhyFormat};
 
-/// Frames kept per link for the heatmap.
+/// Most frames kept per link, for the heatmap.
 pub const HISTORY_FRAMES: usize = 2400;
+/// Frames older than this are dropped too. Without it a device heard once a second kept
+/// 40 minutes of frames and a hundred such links a hundred megabytes, for nothing: the
+/// longest window, the stimulus check and the charts all look back less than this.
+pub const HISTORY_SECONDS: f64 = TREND_SECONDS;
+const _: () = assert!(HISTORY_SECONDS >= MAX_WINDOW_SECONDS);
 /// Window for rates and change measures, for a link with at least [`WINDOW_FRAMES`]
 /// frames in it.
 pub const WINDOW_SECONDS: f64 = 2.0;
@@ -134,6 +139,13 @@ impl Link {
         }
         let shape = amplitudes.iter().map(|a| a / mean).collect();
         if self.history.len() == HISTORY_FRAMES {
+            self.history.pop_front();
+        }
+        while self
+            .history
+            .front()
+            .is_some_and(|s| t - s.t > HISTORY_SECONDS)
+        {
             self.history.pop_front();
         }
         self.history.push_back(Sample {
@@ -508,6 +520,27 @@ mod tests {
         table.push(0.0, &frame(2, &values));
         table.push(0.1, &frame(1, &values));
         assert_eq!(table.iter().count(), 2);
+    }
+
+    #[test]
+    fn a_slow_link_keeps_only_recent_frames() {
+        let values: Vec<i8> = (1..=64).map(|k| (k % 20 + 5) as i8).collect();
+        let mut table = LinkTable::default();
+        // One frame a second for an hour, as a quiet smart plug sends.
+        for second in 0..3600 {
+            table.push(f64::from(second), &frame(1, &values));
+        }
+        let link = table.iter().next().unwrap();
+        assert_eq!(link.total_frames, 3600);
+        assert_eq!(link.history.len(), HISTORY_SECONDS as usize + 1);
+        assert!(
+            link.window(3599.0).amplitude_variation.is_some(),
+            "the stretched window still finds its 10 frames"
+        );
+        assert_eq!(
+            table.transmitter_frames(Mac([0, 0, 0, 0, 0, 1]), 3539.0),
+            60
+        );
     }
 
     #[test]
