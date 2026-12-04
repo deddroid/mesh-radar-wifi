@@ -1,0 +1,17 @@
+[package]
+name = "radar-portal"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+description = "LAN web portal for Radar-Wifi: house plan, device positions and discovery of new devices"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/deddroid/mesh-radar-wifi"
+publish = false
+
+[dependencies]
+# Only the parsing library (MAC addresses, router lease reader); no GUI.
+csi-view = { path = "../csi-view", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tiny_http = "0.12"

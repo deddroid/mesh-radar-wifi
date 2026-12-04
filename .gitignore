@@ -1,0 +1,23 @@
+# Build output
+target/
+/firmware/csi-listener/build/
+/firmware/csi-listener/build.log
+/firmware/csi-listener/sdkconfig
+/firmware/csi-listener/sdkconfig.old
+/firmware/csi-listener/managed_components/
+/firmware/csi-listener/dependencies.lock
+
+# Your own home: plan drawing, devices, service unit with your addresses (see portal/README.md)
+/local/
+
+# Recordings hold the MAC addresses and names of the devices heard
+/recordings/
+
+# Working files of the author, not part of the project
+/backup/
+/docs/pianta/
+/docs/csi-view-2026-11-26.png
+/STATO.md
+/radar-wifi-dati.html
+/graphify-out/
+/.claude/

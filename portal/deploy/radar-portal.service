@@ -1,0 +1,32 @@
+# Example unit. The addresses below are placeholders: copy this file to
+# local/radar-portal.service at the top of the repository (that folder is not tracked by
+# Git), set your own network there, and deploy/install.sh will install your copy.
+[Unit]
+Description=Radar-Wifi portal (house plan and Wi-Fi devices)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=radar-portal
+# Home of radar-portal: plan.json, and ~/.ssh with the read-only router key.
+StateDirectory=radar-portal
+# --allow: the networks that may open the portal.
+# --router: ssh destination of the router (see deploy/setup.sh).
+# --ha: Home Assistant, optional (remove both --ha lines without it).
+# Add "--plan-image /var/lib/radar-portal/plan.png" to show your own drawing.
+ExecStart=/usr/local/bin/radar-portal \
+    --listen 0.0.0.0:8080 \
+    --data /var/lib/radar-portal/plan.json \
+    --allow 192.168.1.0/24 \
+    --router router \
+    --ha homeassistant.local:8123 \
+    --ha-token-file /etc/radar-portal/ha-token \
+    --listener csi-listener.lan \
+    --listener-token-file /etc/radar-portal/listener-token
+Restart=on-failure
+NoNewPrivileges=yes
+ProtectSystem=strict
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

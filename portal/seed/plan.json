@@ -1,0 +1,259 @@
+{
+  "rooms": [
+    {
+      "id": "A",
+      "name": "Living room",
+      "x": 4.0,
+      "y": 3.38,
+      "polygon": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          8.0,
+          0.0
+        ],
+        [
+          8.0,
+          6.75
+        ],
+        [
+          0.0,
+          6.75
+        ]
+      ]
+    },
+    {
+      "id": "B",
+      "name": "Kitchen",
+      "x": 12.0,
+      "y": 2.25,
+      "polygon": [
+        [
+          8.0,
+          0.0
+        ],
+        [
+          16.0,
+          0.0
+        ],
+        [
+          16.0,
+          4.5
+        ],
+        [
+          8.0,
+          4.5
+        ]
+      ]
+    },
+    {
+      "id": "C",
+      "name": "Hallway",
+      "x": 12.0,
+      "y": 5.62,
+      "polygon": [
+        [
+          8.0,
+          4.5
+        ],
+        [
+          16.0,
+          4.5
+        ],
+        [
+          16.0,
+          6.75
+        ],
+        [
+          8.0,
+          6.75
+        ]
+      ]
+    },
+    {
+      "id": "D",
+      "name": "Bedroom",
+      "x": 3.2,
+      "y": 9.38,
+      "polygon": [
+        [
+          0.0,
+          6.75
+        ],
+        [
+          6.4,
+          6.75
+        ],
+        [
+          6.4,
+          12.0
+        ],
+        [
+          0.0,
+          12.0
+        ]
+      ]
+    },
+    {
+      "id": "E",
+      "name": "Bathroom",
+      "x": 8.4,
+      "y": 9.38,
+      "polygon": [
+        [
+          6.4,
+          6.75
+        ],
+        [
+          10.4,
+          6.75
+        ],
+        [
+          10.4,
+          12.0
+        ],
+        [
+          6.4,
+          12.0
+        ]
+      ]
+    },
+    {
+      "id": "F",
+      "name": "Study",
+      "x": 13.2,
+      "y": 9.38,
+      "polygon": [
+        [
+          10.4,
+          6.75
+        ],
+        [
+          16.0,
+          6.75
+        ],
+        [
+          16.0,
+          12.0
+        ],
+        [
+          10.4,
+          12.0
+        ]
+      ]
+    }
+  ],
+  "devices": [
+    {
+      "id": "router",
+      "name": "Router",
+      "short": "router",
+      "kind": "fixed",
+      "macs": [
+        "00:00:5e:00:53:01"
+      ],
+      "x": 12.0,
+      "y": 5.62,
+      "notes": "Example device: replace it with one of yours."
+    },
+    {
+      "id": "listener",
+      "name": "Listener ESP32-C6",
+      "short": "esp32",
+      "kind": "movable",
+      "macs": [
+        "00:00:5e:00:53:02"
+      ],
+      "x": 8.64,
+      "y": 5.62,
+      "notes": "Example device: replace it with one of yours."
+    },
+    {
+      "id": "plug-tv",
+      "name": "Smart plug TV",
+      "short": "plug-tv",
+      "kind": "fixed",
+      "macs": [
+        "00:00:5e:00:53:03"
+      ],
+      "x": 0.48,
+      "y": 3.3,
+      "notes": "Example device: replace it with one of yours."
+    },
+    {
+      "id": "plug-fridge",
+      "name": "Smart plug fridge",
+      "short": "fridge",
+      "kind": "fixed",
+      "macs": [
+        "00:00:5e:00:53:04"
+      ],
+      "x": 13.2,
+      "y": 0.6,
+      "notes": "Example device: replace it with one of yours."
+    },
+    {
+      "id": "plug-washer",
+      "name": "Smart plug washing machine",
+      "short": "washer",
+      "kind": "fixed",
+      "macs": [
+        "00:00:5e:00:53:05"
+      ],
+      "x": 9.0,
+      "y": 11.5,
+      "notes": "Example device: replace it with one of yours."
+    },
+    {
+      "id": "plug-heater",
+      "name": "Smart plug heater",
+      "short": "heater",
+      "kind": "fixed",
+      "macs": [
+        "00:00:5e:00:53:06"
+      ],
+      "x": 0.48,
+      "y": 11.4,
+      "notes": "Example device: replace it with one of yours."
+    },
+    {
+      "id": "plug-desk",
+      "name": "Smart plug desk",
+      "short": "desk",
+      "kind": "movable",
+      "macs": [
+        "00:00:5e:00:53:07"
+      ],
+      "x": 13.4,
+      "y": 11.4,
+      "notes": "Example device: replace it with one of yours."
+    },
+    {
+      "id": "camera",
+      "name": "Camera at the door",
+      "short": "camera",
+      "kind": "fixed",
+      "macs": [
+        "00:00:5e:00:53:08"
+      ],
+      "x": 13.6,
+      "y": 6.3,
+      "notes": "Example device: replace it with one of yours."
+    },
+    {
+      "id": "phone",
+      "name": "Phone",
+      "short": "phone",
+      "kind": "mobile",
+      "macs": [
+        "00:00:5e:00:53:09"
+      ],
+      "x": null,
+      "y": null,
+      "notes": "Example device: replace it with one of yours."
+    }
+  ],
+  "ignored_macs": []
+}

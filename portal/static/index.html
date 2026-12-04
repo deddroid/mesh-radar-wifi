@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radar-Wifi</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <h1>Radar-Wifi</h1>
+    <span class="sub" data-t="subtitle"></span>
+  </div>
+  <nav class="seg views" aria-label="View">
+    <a href="#live" data-view="live" data-t="viewLive"></a>
+    <a href="#config" data-view="config" data-t="viewConfig"></a>
+    <a href="#listener" data-view="listener" data-t="viewListener"></a>
+  </nav>
+  <div class="top-right">
+    <span id="status" class="status" role="status" aria-live="polite"></span>
+    <button type="button" class="btn small" id="theme"></button>
+    <div class="seg" role="group" aria-label="Language">
+      <button type="button" data-lang="it">IT</button>
+      <button type="button" data-lang="en">EN</button>
+    </div>
+  </div>
+</header>
+
+<!-- Live view: what is happening now. -->
+<main id="view-live" class="live-layout" hidden>
+  <section class="now" id="now" aria-live="polite">
+    <div class="now-main">
+      <span class="now-label" data-t="nowLabel"></span>
+      <h2 id="now-title"></h2>
+    </div>
+    <div class="now-notes">
+      <p id="now-sub"></p>
+      <p id="now-carried" class="carried"></p>
+      <p id="now-calib" class="calib-note"></p>
+    </div>
+  </section>
+
+  <section class="card plan-card">
+    <div class="plan-bar">
+      <ul class="legend" id="live-legend"></ul>
+      <div class="zoom" data-zoom="live-plan"></div>
+    </div>
+    <div class="plan-box">
+      <svg id="live-plan" viewBox="0 0 1050 810" role="img" aria-labelledby="live-plan-title">
+        <title id="live-plan-title" data-t="livePlanTitle"></title>
+        <image href="plan.png" x="0" y="0" width="1050" height="810" class="plan-img faint"/>
+        <image id="live-heat" class="heat" preserveAspectRatio="none"/>
+        <g id="live-rooms"></g>
+        <g id="live-links"></g>
+        <g id="live-pins"></g>
+      </svg>
+    </div>
+  </section>
+
+  <!-- Same height as the plan beside it: the rows scroll inside, the header stays. -->
+  <section class="card list-card">
+    <p class="table-help" data-t="tableHelp"></p>
+    <div class="ltable-scroll" tabindex="-1">
+      <div id="link-head" class="lrow lhead" role="row"></div>
+      <div id="link-list" class="ltable"></div>
+    </div>
+    <p id="estimate-note" class="muted small"></p>
+  </section>
+
+  <section class="card detail-card" id="detail"></section>
+</main>
+
+<!-- Configuration view: plan, devices, discovery, rooms. -->
+<main id="view-config" class="layout" hidden>
+  <section class="card plan-card">
+    <div class="plan-bar">
+      <ul class="legend" id="legend"></ul>
+      <div class="zoom" data-zoom="plan"></div>
+    </div>
+    <p class="hint" id="hint"></p>
+    <div id="placing" class="placing" hidden>
+      <span id="placing-text"></span>
+      <button type="button" class="btn ghost" id="placing-cancel" data-t="cancel"></button>
+    </div>
+    <div class="plan-box">
+      <svg id="plan" viewBox="0 0 1050 810" role="img" aria-labelledby="plan-title">
+        <title id="plan-title" data-t="planTitle"></title>
+        <image href="plan.png" x="0" y="0" width="1050" height="810" class="plan-img"/>
+        <g id="rooms"></g>
+        <g id="pins"></g>
+      </svg>
+    </div>
+  </section>
+
+  <aside class="card side">
+    <nav class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="devices" data-t="tabDevices"></button>
+      <button type="button" role="tab" data-tab="discover" data-t="tabDiscover"></button>
+      <button type="button" role="tab" data-tab="rooms" data-t="tabRooms"></button>
+      <button type="button" role="tab" data-tab="calib" data-t="tabCalib"></button>
+    </nav>
+
+    <div class="panel" id="panel-devices">
+      <form id="editor" class="editor" hidden autocomplete="off"></form>
+      <div class="filter">
+        <input type="search" id="device-search" autocomplete="off">
+        <div class="chips" id="device-kinds" role="group"></div>
+      </div>
+      <div id="device-list"></div>
+    </div>
+
+    <div class="panel" id="panel-discover" hidden>
+      <p class="muted" data-t="discoverIntro"></p>
+      <button type="button" class="btn primary wide" id="discover-run" data-t="discoverRun"></button>
+      <div id="discover-errors"></div>
+      <div id="discover-list"></div>
+    </div>
+
+    <div class="panel" id="panel-calib" hidden></div>
+
+    <div class="panel" id="panel-rooms" hidden>
+      <div id="room-editor" class="editor" hidden></div>
+      <div id="room-browse">
+        <p class="muted" data-t="roomsIntro"></p>
+        <div id="room-list" class="group"></div>
+        <button type="button" class="btn primary wide" id="room-add" data-t="roomAdd"></button>
+        <label class="switch-row drawing-switch"><span data-t="roomsDrawing"></span><input type="checkbox" role="switch" id="rooms-drawing"></label>
+      </div>
+    </div>
+  </aside>
+</main>
+<!-- Listener view: the board itself. -->
+<main id="view-listener" class="listener-layout" hidden>
+  <section class="card listener-card">
+    <div class="detail-head">
+      <h2 id="listener-title"></h2>
+      <span id="listener-state" class="chip"></span>
+    </div>
+    <p id="listener-note" class="muted"></p>
+    <div id="listener-groups" class="info-groups"></div>
+  </section>
+
+  <section class="card listener-card" id="listener-actions" hidden>
+    <h3 class="section-title first" data-t="lsUpdateTitle"></h3>
+    <p class="muted" data-t="lsUpdateText"></p>
+    <div class="inline-form">
+      <input type="file" id="listener-image" accept=".bin">
+      <button type="button" class="btn primary" id="listener-update" data-t="lsUpdate"></button>
+    </div>
+
+    <h3 class="section-title" data-t="lsWifiTitle"></h3>
+    <p class="muted" data-t="lsWifiText"></p>
+    <form id="listener-wifi" class="wifi-form" autocomplete="off">
+      <label class="field"><span data-t="lsWhich"></span>
+        <select name="slot"><option value="main" data-t="lsMain"></option><option value="backup" data-t="lsBackup"></option></select></label>
+      <label class="field"><span data-t="lsNetwork"></span><input name="ssid" maxlength="32"></label>
+      <label class="field"><span data-t="lsPassword"></span><input name="password" type="password" maxlength="63" autocomplete="new-password"></label>
+      <button type="submit" class="btn" data-t="lsWifiSave"></button>
+    </form>
+
+    <h3 class="section-title" data-t="lsRestartTitle"></h3>
+    <button type="button" class="btn" id="listener-reboot" data-t="lsRestart"></button>
+  </section>
+</main>
+
+<script src="app.js"></script>
+<script src="rooms.js"></script>
+<script src="calib.js"></script>
+<script src="live.js"></script>
+<script src="listener.js"></script>
+</body>
+</html>

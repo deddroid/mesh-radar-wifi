@@ -1,0 +1,25 @@
+# User service: the collection of Radar-Wifi without a window.
+#
+#   install -Dm755 target/release/csi-view ~/.local/bin/csi-view
+#   install -Dm644 deploy/radar-collector.service ~/.config/systemd/user/radar-collector.service
+#   systemctl --user daemon-reload && systemctl --user enable --now radar-collector
+#
+# It runs without anyone logged in only if lingering is on: loginctl enable-linger "$USER".
+# The window (csi-view without --headless) reads the same listener, and the listener serves
+# one reader at a time: stop this service before opening it.
+
+[Unit]
+Description=Radar-Wifi collector (csi-view without a window: listener to portal)
+
+[Service]
+# The token for the listener is read from ~/.config/radar-wifi/listener-token; the device
+# names come from the router with the user's own ssh configuration (host "router", or the one given with --router).
+ExecStart=%h/.local/bin/csi-view --headless --port tcp://csi-listener.lan
+# Also after a clean exit, and while the window holds the listener: it takes over again
+# as soon as the window is closed.
+Restart=always
+RestartSec=10
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target
