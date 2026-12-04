@@ -16,6 +16,11 @@ nothing to do with mesh Wi-Fi systems: an ordinary router is enough.
 > What you get depends on how many fixed Wi-Fi devices you have, on where they are, and on
 > how well the listener hears them.
 
+**[Try the demo in your browser](https://deddroid.github.io/mesh-radar-wifi/)**: the real pages of the portal on an example
+house, with a person you drag from room to room. The data is simulated from geometry alone
+(a line reacts when a moving body is near it), so it shows the idea, not what a real home
+with walls and weak devices gives. The measurements are further down.
+
 ![The set-up view with the example plan](docs/portal-setup.jpg)
 
 *The set-up view of the portal with the example house the project ships with.*
