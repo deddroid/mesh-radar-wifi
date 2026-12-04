@@ -165,6 +165,19 @@ Open <http://127.0.0.1:8090>. Options: `--allow 192.168.1.0/24` lets the home ne
 `--listener csi-listener.lan --listener-token-file FILE` enables the Listener view,
 `--plan-image FILE.png` shows your own drawing.
 
+## Public demo
+
+`demo/` turns the pages into a site that needs no portal and no listener, published at
+<https://deddroid.github.io/mesh-radar-wifi/>. `demo/demo.js` answers the `/api/` paths in the browser: the plan is the example
+house, and every line gets a motion value from where the visitor drags a person on the plan
+(the closer a moving body is to the line, the higher the value; no walls, no noise). Changes
+made in Set up stay in memory until the page is reloaded; calibration and the listener view
+are not available.
+
+```bash
+./demo/build.sh /tmp/demo && python3 -m http.server --directory /tmp/demo 8094
+```
+
 ## Your own plan
 
 On first run the portal writes the example house (`seed/plan.json`) to the `--data` file; from

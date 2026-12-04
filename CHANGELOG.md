@@ -7,6 +7,11 @@ carry their own version numbers.
 
 ## [Unreleased]
 
+### Added
+
+- A demo that runs in the browser, published with GitHub Pages: the portal's pages on the
+  example house, with simulated data and a person to drag from room to room.
+
 ## [0.1.0] - 2026-12-04
 
 First public version: experimental, measured in one home with one listener.

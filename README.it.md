@@ -17,6 +17,11 @@ i sistemi Wi-Fi mesh: basta un router normale.
 > affidamento. Quello che si ottiene dipende da quanti dispositivi Wi-Fi fissi hai, da dove
 > sono e da quanto bene l'ascoltatore li sente.
 
+**[Prova la demo nel browser](https://deddroid.github.io/mesh-radar-wifi/)**: le pagine vere del portale su una casa d'esempio,
+con una persona da trascinare da una stanza all'altra. I dati sono simulati dalla sola
+geometria (una linea reagisce quando un corpo in movimento le passa vicino): mostra l'idea,
+non quello che dà una casa vera con muri e dispositivi deboli. Le misure sono più sotto.
+
 ![La vista di configurazione con la pianta d'esempio](docs/portal-setup.jpg)
 
 *La vista di configurazione del portale con la casa d'esempio inclusa nel progetto.*
