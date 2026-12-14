@@ -126,12 +126,19 @@ stanza da Configura → Taratura.
 I README delle tre parti e il protocollo sono in inglese. Le pagine del portale e
 dell'ascoltatore sono in inglese e in italiano.
 
+**Home Assistant.** Il portale può pubblicare il movimento via MQTT con la discovery: il movimento
+in casa e in ogni stanza ben coperta, il livello di movimento e lo stato dell'ascoltatore
+compaiono come entità di un dispositivo "Radar-Wifi" ([`portal/README.md`](portal/README.md),
+"Home Assistant").
+
 ## I tuoi dati restano tuoi
 
 Niente esce dalla rete di casa: non c'è cloud, non c'è account, non c'è telemetria. Le
 registrazioni e la pianta contengono gli indirizzi MAC e i nomi dei tuoi dispositivi, per
 questo il repository ignora le cartelle `recordings/` e `local/`: tieni lì la tua pianta e i
 tuoi file di servizio.
+Con Home Assistant il movimento va solo al tuo broker MQTT; il respiro non viene calcolato e gli
+indirizzi dei dispositivi non vengono inviati.
 
 ## Crediti e licenza
 

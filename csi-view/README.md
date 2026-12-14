@@ -90,6 +90,12 @@ only while the PC is awake. To use the window, stop the service first
 over by itself within 10 s of the window closing. After a new build, install the binary again and
 `systemctl --user restart radar-collector`.
 
+**Without the window.** `cargo build --release --no-default-features` builds only the
+collector: `--headless` over the network (`--port tcp://…`), no graphics libraries and no serial
+port, under 1 MB. That is how it runs beside the portal in its container
+([`portal/deploy/radar-collector.service`](../portal/deploy/radar-collector.service)); the
+features `gui` (window and serial port) and `serial` (serial port only) bring them back.
+
 **Device names.** They are read from the router with `ssh <host> "cat /tmp/dhcp.leases; iw dev"`,
 which works on OpenWrt and its derivatives (dnsmasq leases, `iw`); other routers are not
 supported yet, and `--no-names` shows MAC addresses instead (and turns stimulation off). The

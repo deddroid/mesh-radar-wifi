@@ -10,11 +10,13 @@ publish = false
 
 [features]
 default = ["gui"]
-gui = ["dep:eframe", "dep:serialport", "dep:png"]
+# The window and the USB serial port. Without it `csi-view` is only the collector
+# (`--headless --port tcp://…`), small enough for a container.
+gui = ["dep:eframe", "dep:png", "serial"]
+serial = ["dep:serialport"]
 
 [[bin]]
 name = "csi-view"
-required-features = ["gui"]
 
 [[bin]]
 name = "csi-stats"

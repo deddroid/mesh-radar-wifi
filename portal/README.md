@@ -122,6 +122,9 @@ the boundary.
 | `src/calib.rs` | Calibration recordings: quiet house, room walks, distance fit |
 | `src/access.rs` | Client address allow-list, names the portal answers to |
 | `src/live.rs` | Live reports from `csi-view`: last report, 2-minute trends and spectrogram columns (memory only) |
+| `src/presence.rs` | Motion and rooms worked out on the server, with the same rules as `static/live.js` (which the demo needs) |
+| `src/mqtt.rs` | Minimal MQTT 3.1.1 publisher: login, last will, retained messages, pings, reconnection |
+| `src/ha.rs` | Home Assistant discovery messages and states |
 | `static/` | `index.html`, `app.js` (shared code, set-up view), `calib.js` (calibration panel and thresholds), `live.js` (live view, motion map, room estimate), `listener.js` (listener view), `style.css`, `plan.png` (the example drawing, 59.06 px/m, origin at 53,40) |
 | `seed/plan.json` | Initial rooms (with outlines in metres) and devices; outlines are also added at start-up to plans saved before they existed |
 | `deploy/` | systemd unit, one-time container setup, install/update script |
@@ -215,8 +218,11 @@ ROUTER_IP=192.168.1.1 CT=101 PVE=pve ./deploy/setup.sh   # once: service user, H
 CT=101 PVE=pve ./deploy/install.sh                       # every update: build, check, copy, restart
 ```
 
-`install.sh` installs `../local/radar-portal.service` and `../local/plan.png` when they exist,
-the example unit otherwise.
+`install.sh` also builds `csi-view` without its window and installs it as the collector
+(`deploy/radar-collector.service`), which reads the listener over the network and posts to the
+portal on the same machine; `COLLECTOR=0` skips it. It installs `../local/radar-portal.service`,
+`../local/radar-collector.service` and `../local/plan.png` when they exist, the example units
+otherwise.
 
 `install.sh` refuses a binary that needs a newer glibc than the container has (the binary is
 linked on your PC; on 27/11/2026 `log10f` pulled in GLIBC_2.43 and the service did not start on
@@ -229,8 +235,35 @@ forced command, so it can only read:
 command="cat /tmp/dhcp.leases; echo '#IW'; iw dev",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty ssh-ed25519 … radar-portal@lxc
 ```
 
-Data lives in `/var/lib/radar-portal/plan.json` inside the container; the token in
-`/etc/radar-portal/ha-token` (root:radar-portal, 640).
+Data lives in `/var/lib/radar-portal/plan.json` inside the container; the tokens and the
+MQTT password in `/etc/radar-portal/` (root:radar-portal, 640).
+
+## Home Assistant
+
+With `--mqtt HOST:PORT` (and `--mqtt-user NAME --mqtt-password-file FILE` when the broker
+wants a login) the portal publishes over MQTT with Home Assistant's discovery: a device
+"Radar-Wifi" appears with its entities, no YAML needed. Twice a second it works out the
+motion with the rules of the live page (`src/presence.rs`) and sends what changed.
+
+| Entity | Type | State |
+|---|---|---|
+| Motion | `binary_sensor`, motion | some line is moving; stays on for 30 s after the last movement |
+| One per room | `binary_sensor`, motion | the room is among the ones named; only for rooms whose walk, recorded where the listener is now, made at least 3 lines react |
+| Motion level | `sensor`, % | strongest line, 0 at its threshold and 100 a person walking, in steps of 10, at most every 5 s |
+| Probable room | `sensor` | the room(s) named now, or `none`; off by default (room naming is not measured yet) |
+| Live data | `binary_sensor`, connectivity | a `csi-view` report arrived in the last 10 s |
+| Calibration | `binary_sensor`, problem | no quiet-house recording for the listener's current position |
+| Listener, temperature, frames, signal, firmware | diagnostics | the listener's `/status` every 30 s (with `--listener`) |
+
+The motion entities are unavailable while the portal is down (last will on
+`radar-wifi/portal`) or the data is older than 10 s (`radar-wifi/data`), so an automation
+never acts on a stale "on". States are retained on `radar-wifi/state` and
+`radar-wifi/listener`. A room that stops qualifying loses its entity. Breathing is not
+worked out, and the spectrogram, the device addresses and the room of a carried phone are
+never sent.
+
+Anything that moves counts (a pet, a robot vacuum), and a person standing still is not seen:
+use it to switch something on, not to decide that a room is empty.
 
 ## Not done yet
 

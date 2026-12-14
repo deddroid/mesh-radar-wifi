@@ -3,8 +3,8 @@
 #
 #   ROUTER_IP=192.168.1.1 CT=101 PVE=pve ./deploy/setup.sh
 #
-# Creates the service user, copies the Home Assistant token (through stdin, never on
-# disk on the Proxmox host) and generates the SSH key the portal uses to read the
+# Creates the service user, copies the Home Assistant token, the listener's token and the
+# MQTT password (through stdin, never on disk on the Proxmox host) and generates the SSH key the portal uses to read the
 # router's DHCP leases. Prints the public key: the router must authorise it.
 set -eu
 CT=${CT:-101}
@@ -47,6 +47,12 @@ else
     # The service refuses to start without the file it is told to read.
     ssh "$PVE" "pct exec $CT -- sh -c 'umask 027; : > /etc/radar-portal/listener-token && chgrp radar-portal /etc/radar-portal/listener-token'"
     echo "No listener token yet ($LISTENER_TOKEN): the Listener view will not be able to act."
+fi
+
+# The MQTT password, when the portal sends motion to Home Assistant (--mqtt options).
+MQTT_PASSWORD=${MQTT_PASSWORD:-$HOME/.config/radar-wifi/mqtt-password}
+if [ -s "$MQTT_PASSWORD" ]; then
+    ssh "$PVE" "pct exec $CT -- sh -c 'umask 027; cat > /etc/radar-portal/mqtt-password && chgrp radar-portal /etc/radar-portal/mqtt-password'" < "$MQTT_PASSWORD"
 fi
 
 echo "Router key to authorise (read-only, forced command):"
