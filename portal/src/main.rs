@@ -8,9 +8,12 @@
 mod access;
 mod calib;
 mod discover;
+mod ha;
 mod listener;
 mod live;
 mod model;
+mod mqtt;
+mod presence;
 
 use std::borrow::Cow;
 use std::hash::{DefaultHasher, Hash, Hasher};
@@ -25,6 +28,7 @@ use discover::{HomeAssistant, Sources};
 use listener::Listener;
 use live::Live;
 use model::{Device, Plan, PlanError, Room};
+use presence::{Presence, Valid};
 use serde::Deserialize;
 use tiny_http::{Header, Method, Request, Response, Server};
 
@@ -40,7 +44,8 @@ const MAX_LIVE_BODY: u64 = 512 * 1024;
 
 const USAGE: &str = "usage: radar-portal [--listen ADDR:PORT] [--data FILE] [--plan-image PNG] [--allow CIDR]... \
 [--router SSH_DEST] [--ha HOST:PORT --ha-token-file FILE] \
-[--listener HOST --listener-token-file FILE]";
+[--listener HOST --listener-token-file FILE] \
+[--mqtt HOST:PORT [--mqtt-user NAME --mqtt-password-file FILE]]";
 
 struct Config {
     listen: String,
@@ -51,6 +56,8 @@ struct Config {
     sources: Sources,
     /// The listener to show and manage, when it is on the network.
     listener: Option<Listener>,
+    /// The broker Home Assistant listens to, when motion should go there.
+    mqtt: Option<mqtt::Broker>,
 }
 
 /// One address known to the router: its IP and DHCP host name.
@@ -212,6 +219,23 @@ fn run() -> Result<(), String> {
         calibrator: Mutex::new(calibrator),
     };
     std::thread::scope(|scope| {
+        if let Some(broker) = app.config.mqtt.clone() {
+            eprintln!("radar-portal: sending motion to MQTT {}", broker.address);
+            let (sender, inbox) = std::sync::mpsc::channel();
+            let outbox = mqtt::Outbox(sender);
+            scope.spawn(move || mqtt::Publisher::new(broker).run(&inbox));
+            if let Some(listener) = &app.config.listener {
+                let outbox = outbox.clone();
+                scope.spawn(move || {
+                    loop {
+                        ha::send_listener(&outbox, listener.status());
+                        std::thread::sleep(ha::LISTENER_EVERY);
+                    }
+                });
+            }
+            let app = &app;
+            scope.spawn(move || home_assistant(app, &outbox));
+        }
         for _ in 0..WORKERS {
             scope.spawn(|| {
                 loop {
@@ -224,6 +248,42 @@ fn run() -> Result<(), String> {
         }
     });
     Ok(())
+}
+
+/// How often the motion is worked out for Home Assistant (as often as `csi-view` reports).
+const PRESENCE_EVERY: std::time::Duration = csi_view::portal::SEND_INTERVAL;
+
+/// Works out the motion after every report and keeps Home Assistant's entities current.
+fn home_assistant(app: &App, outbox: &mqtt::Outbox) {
+    let mut presence = Presence::default();
+    let mut states = ha::States::default();
+    let mut announced = std::collections::BTreeMap::new();
+    let listener = app.config.listener.is_some();
+    loop {
+        let (estimate, rooms, names, calibrated) = {
+            let calibrator = lock(&app.calibrator);
+            let plan = lock(&app.plan);
+            let saved = calibrator.saved();
+            let valid = Valid::new(&plan, saved);
+            let estimate = presence.estimate(&plan, saved, lock(&app.live).latest());
+            (
+                estimate,
+                ha::exposed_rooms(&plan, &valid),
+                ha::room_names(&plan),
+                valid.quiet.is_some(),
+            )
+        };
+        let entities = ha::discovery(&rooms, listener);
+        if entities != announced {
+            ha::send_discovery(outbox, &announced, &entities);
+            announced = entities;
+        }
+        let now = std::time::Instant::now();
+        if let Some(state) = states.update(&estimate, &rooms, &names, calibrated, now) {
+            ha::send_state(outbox, &state);
+        }
+        std::thread::sleep(PRESENCE_EVERY);
+    }
 }
 
 /// Reads the plan, creating it from the example on first run. Fails at start-up, not on
@@ -251,6 +311,9 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Config, String> 
     let mut ha_token_file = None;
     let mut listener_host = None;
     let mut listener_token_file = None;
+    let mut mqtt_address = None;
+    let mut mqtt_user = None;
+    let mut mqtt_password_file = None;
     while let Some(flag) = args.next() {
         let mut value = || {
             args.next()
@@ -266,6 +329,9 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Config, String> 
             "--ha-token-file" => ha_token_file = Some(value()?),
             "--listener" => listener_host = Some(value()?),
             "--listener-token-file" => listener_token_file = Some(value()?),
+            "--mqtt" => mqtt_address = Some(value()?),
+            "--mqtt-user" => mqtt_user = Some(value()?),
+            "--mqtt-password-file" => mqtt_password_file = Some(value()?),
             "-h" | "--help" => return Err(USAGE.to_owned()),
             other => return Err(format!("unknown option {other}\n{USAGE}")),
         }
@@ -291,6 +357,19 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Config, String> 
         (None, None) => None,
         _ => return Err("--listener and --listener-token-file go together".to_owned()),
     };
+    if mqtt_address.is_none() && (mqtt_user.is_some() || mqtt_password_file.is_some()) {
+        return Err("--mqtt-user and --mqtt-password-file need --mqtt".to_owned());
+    }
+    let mqtt = match mqtt_address {
+        Some(address) => Some(mqtt::Broker {
+            address,
+            user: mqtt_user,
+            password: mqtt_password_file.as_deref().map(read_token).transpose()?,
+            client_id: "radar-portal".to_owned(),
+            availability_topic: ha::AVAILABILITY_TOPIC.to_owned(),
+        }),
+        None => None,
+    };
     Ok(Config {
         listen,
         data,
@@ -301,6 +380,7 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Config, String> 
             home_assistant,
         },
         listener,
+        mqtt,
     })
 }
 

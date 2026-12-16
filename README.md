@@ -117,11 +117,17 @@ record the quiet house and one walk per room from Set up → Calibrate.
 
 The pages of the portal and of the listener are in English and Italian.
 
+**Home Assistant.** The portal can publish motion over MQTT with discovery: motion in the house
+and in each well-covered room, the motion level and the listener's state appear as entities of
+a "Radar-Wifi" device ([`portal/README.md`](portal/README.md), "Home Assistant").
+
 ## Your data stays yours
 
 Nothing leaves the home network: there is no cloud, no account and no telemetry. Recordings
 and the plan hold the MAC addresses and names of your devices, so the repository ignores the
 `recordings/` and `local/` folders: keep your plan drawing and your service files there.
+With Home Assistant, motion goes to your own MQTT broker only; breathing is not worked out and
+device addresses are not sent.
 
 ## Credits and licence
 

@@ -1,0 +1,30 @@
+# The collector in the portal's container: csi-view without a window (built without the
+# "gui" feature), reading the listener over the network and posting to the portal on the
+# same machine. deploy/install.sh installs it with the portal.
+#
+# The listener serves one reader at a time: to open the csi-view window on a PC, stop this
+# first (pct exec 101 -- systemctl stop radar-collector) and start it again afterwards.
+[Unit]
+Description=Radar-Wifi collector (csi-view without a window: listener to portal)
+After=network-online.target radar-portal.service
+Wants=network-online.target
+
+[Service]
+User=radar-portal
+# The listener's token is the portal's; the device names and the addresses to stimulate
+# come from the router with the portal's read-only key (ssh host "router", deploy/setup.sh).
+ExecStart=/usr/local/bin/csi-view --headless \
+    --port tcp://csi-listener.lan \
+    --token-file /etc/radar-portal/listener-token \
+    --router router \
+    --portal 127.0.0.1:8080
+# Also after a clean exit, and while a window on a PC holds the listener: it takes over
+# again as soon as the window is closed.
+Restart=always
+RestartSec=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -11,6 +11,21 @@ carry their own version numbers.
 
 - A demo that runs in the browser, published with GitHub Pages: the portal's pages on the
   example house, with simulated data and a person to drag from room to room.
+- Home Assistant over MQTT: `radar-portal --mqtt HOST:PORT` publishes a "Radar-Wifi" device
+  with discovery: motion in the house and in each well-covered room (held 30 s), motion level,
+  probable room (off by default), freshness of the data, calibration state and the listener's
+  status. Entities go unavailable when the portal stops or the data is older than 10 s. The
+  MQTT client is part of the portal, with no new dependency.
+- The portal works out motion and rooms itself (`src/presence.rs`), with the rules of the live
+  page; checked against the page on 90 real reports, with identical results.
+- `deploy/install.sh` also installs the collector in the portal's container
+  (`deploy/radar-collector.service`), so collection no longer needs a PC that stays on.
+
+### Changed
+
+- `csi-view` builds without its window: `--no-default-features` gives the collector alone
+  (network only, under 1 MB, no graphics libraries); the serial port is the `serial` feature.
+  Without a window, a failure to read the device names is written to the log.
 
 ### Fixed
 

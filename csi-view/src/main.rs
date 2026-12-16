@@ -8,11 +8,14 @@
 //!
 //! `--headless` does everything except the window (reading, recording to `--record`,
 //! sending to the portal, stimulation): that is how it runs as a service, see
-//! `deploy/radar-collector.service`.
+//! `deploy/radar-collector.service`. Built without the `gui` feature it can only do that,
+//! over the network (`--port tcp://…`): the collector in the portal's container.
 
+#[cfg(feature = "gui")]
 mod app;
 mod reader;
 mod stimulus;
+#[cfg(feature = "gui")]
 mod theme;
 mod transport;
 
@@ -25,6 +28,7 @@ use std::time::Duration;
 use csi_view::names::NameBook;
 use csi_view::{portal, recording};
 
+#[cfg(feature = "gui")]
 use app::CsiApp;
 use reader::{NameStatus, PortStatus, Shared};
 
@@ -143,11 +147,19 @@ fn start_workers(
         let names = Arc::clone(names);
         let router = options.router.clone();
         std::thread::spawn(move || {
+            let mut said = String::new();
             loop {
                 let status = match NameBook::fetch_from_router(&router) {
                     Ok(book) => NameStatus::Ready(book),
                     Err(e) => NameStatus::Failed(e.to_string()),
                 };
+                // Without a window this line in the journal is the only trace.
+                if let NameStatus::Failed(e) = &status
+                    && *e != said
+                {
+                    eprintln!("csi-view: device names: {e}");
+                    said.clone_from(e);
+                }
                 let failed = matches!(status, NameStatus::Failed(_));
                 *names.lock().expect("name state poisoned") = status;
                 repaint();
@@ -226,6 +238,16 @@ fn main() -> ExitCode {
         report_status(&shared);
     }
 
+    run_window(options, shared, names)
+}
+
+/// The window, until it is closed.
+#[cfg(feature = "gui")]
+fn run_window(
+    options: Options,
+    shared: Arc<Mutex<Shared>>,
+    names: Arc<Mutex<NameStatus>>,
+) -> ExitCode {
     let native = eframe::NativeOptions {
         viewport: eframe::egui::ViewportBuilder::default()
             .with_title("csi-view")
@@ -249,6 +271,12 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+#[cfg(not(feature = "gui"))]
+fn run_window(_: Options, _: Arc<Mutex<Shared>>, _: Arc<Mutex<NameStatus>>) -> ExitCode {
+    eprintln!("csi-view: built without the window (feature \"gui\"); use --headless");
+    ExitCode::from(2)
 }
 
 /// Sends the live link summaries to radar-portal every `portal::SEND_INTERVAL`, forever.

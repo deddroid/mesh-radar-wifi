@@ -349,6 +349,11 @@ impl Calibrator {
         Ok(())
     }
 
+    /// What is saved, without the recording in progress.
+    pub fn saved(&self) -> &Calibration {
+        &self.saved
+    }
+
     pub fn status(&self) -> Status<'_> {
         Status {
             recording: self.recording.as_ref().map(|r| {

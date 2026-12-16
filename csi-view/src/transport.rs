@@ -10,6 +10,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use csi_view::http;
+#[cfg(feature = "serial")]
 use serialport::SerialPort;
 
 const READ_TIMEOUT: Duration = Duration::from_millis(100);
@@ -18,6 +19,7 @@ const DEFAULT_TCP_PORT: u16 = 9750;
 const HTTP_PORT: u16 = 80;
 
 pub enum Transport {
+    #[cfg(feature = "serial")]
     Serial(Box<dyn SerialPort>),
     Tcp {
         stream: TcpStream,
@@ -41,11 +43,7 @@ impl Transport {
     /// the listener, which answers nothing: a wrong token just closes the connection.
     pub fn open(port: &str, token_file: &Path) -> Result<Self, String> {
         let Some((host, address)) = tcp_target(port) else {
-            return serialport::new(port, 115_200)
-                .timeout(READ_TIMEOUT)
-                .open()
-                .map(Self::Serial)
-                .map_err(|e| e.to_string());
+            return Self::open_serial(port);
         };
         let token = std::fs::read_to_string(token_file)
             .map_err(|e| format!("token file {}: {e}", token_file.display()))?
@@ -71,6 +69,22 @@ impl Transport {
         })
     }
 
+    #[cfg(feature = "serial")]
+    fn open_serial(port: &str) -> Result<Self, String> {
+        serialport::new(port, 115_200)
+            .timeout(READ_TIMEOUT)
+            .open()
+            .map(Self::Serial)
+            .map_err(|e| e.to_string())
+    }
+
+    #[cfg(not(feature = "serial"))]
+    fn open_serial(port: &str) -> Result<Self, String> {
+        Err(format!(
+            "{port}: built without the serial port (feature \"serial\"); use tcp://HOST"
+        ))
+    }
+
     pub fn is_network(&self) -> bool {
         matches!(self, Self::Tcp { .. })
     }
@@ -78,6 +92,7 @@ impl Transport {
     /// Reads what has arrived; `Ok(0)` when nothing came within the timeout.
     pub fn read(&mut self, buf: &mut [u8]) -> Result<usize, String> {
         let result = match self {
+            #[cfg(feature = "serial")]
             Self::Serial(port) => port.read(buf),
             Self::Tcp { stream, .. } => match stream.read(buf) {
                 Ok(0) => return Err("the listener closed the connection (wrong token?)".into()),
@@ -93,6 +108,7 @@ impl Transport {
 
     pub fn write_all(&mut self, data: &[u8]) -> Result<(), String> {
         match self {
+            #[cfg(feature = "serial")]
             Self::Serial(port) => port.write_all(data),
             Self::Tcp { stream, .. } => stream.write_all(data),
         }
@@ -105,6 +121,7 @@ impl Transport {
     /// reconnects.
     pub fn reset_listener(&mut self) -> Result<(), String> {
         match self {
+            #[cfg(feature = "serial")]
             Self::Serial(port) => {
                 let mut pulse = || {
                     port.write_data_terminal_ready(false)?;

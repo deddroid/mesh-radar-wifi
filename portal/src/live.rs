@@ -226,6 +226,13 @@ impl Live {
         }
     }
 
+    /// Seconds since the last report and its links; `None` before the first one.
+    pub fn latest(&self) -> Option<(f64, &[LiveLink])> {
+        self.last
+            .as_ref()
+            .map(|(at, links)| (at.elapsed().as_secs_f64(), links.as_slice()))
+    }
+
     /// Spectrogram columns of one link (by [`LiveLink::key`]) from index `after` on.
     /// An `after` beyond what exists (the portal restarted) returns everything.
     pub fn spectrum(&self, key: &str, after: u64) -> Option<Spectrum<'_>> {
