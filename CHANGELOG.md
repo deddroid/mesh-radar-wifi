@@ -23,6 +23,11 @@ carry their own version numbers.
 
 ### Changed
 
+- `radar-portal` without `--allow` now lets every private network in (it was this PC only),
+  so the portal opens through a VPN into the home network; an address from the internet is
+  still refused. `--allow` narrows it to the networks you name, as before: to keep a VPN in
+  that case, name its network too (e.g. `--allow 10.1.0.0/24`).
+- A refused client is told its own address, which is the network to add to `--allow`.
 - `csi-view` builds without its window: `--no-default-features` gives the collector alone
   (network only, under 1 MB, no graphics libraries); the serial port is the `serial` feature.
   Without a window, a failure to read the device names is written to the log.

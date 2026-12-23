@@ -10,7 +10,9 @@ Wants=network-online.target
 User=radar-portal
 # Home of radar-portal: plan.json, and ~/.ssh with the read-only router key.
 StateDirectory=radar-portal
-# --allow: the networks that may open the portal.
+# --allow: the networks that may open the portal, one option each. Add your VPN's network
+# (e.g. "--allow 10.1.0.0/24") to open the portal when you are away; without any --allow
+# every private network gets in.
 # --router: ssh destination of the router (see deploy/setup.sh).
 # --ha: Home Assistant, optional (remove both --ha lines without it).
 # Add "--plan-image /var/lib/radar-portal/plan.png" to show your own drawing.

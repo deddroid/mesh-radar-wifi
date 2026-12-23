@@ -18,6 +18,7 @@ mod presence;
 use std::borrow::Cow;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io::Read;
+use std::net::IpAddr;
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -370,6 +371,9 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Config, String> 
         }),
         None => None,
     };
+    if allow.is_empty() {
+        allow = Allow::private_networks();
+    }
     Ok(Config {
         listen,
         data,
@@ -386,6 +390,20 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Config, String> 
 
 type Reply = Response<std::io::Cursor<Vec<u8>>>;
 
+/// The answer to a client outside the allowed networks. It names the client's address, so
+/// whoever runs the portal sees which network to add (a phone on a VPN, say).
+fn refused(client: Option<IpAddr>) -> Reply {
+    let address = client.map_or_else(|| "unknown".to_owned(), |ip| ip.to_string());
+    text(
+        403,
+        &format!(
+            "This page is only available from the home network. Your address ({address}) is \
+             not in a network the portal allows: start radar-portal with --allow NETWORK to \
+             add it."
+        ),
+    )
+}
+
 fn handle(app: &App, mut request: Request) {
     let allowed = request
         .remote_addr()
@@ -393,7 +411,7 @@ fn handle(app: &App, mut request: Request) {
     // No `Host` at all is not a browser.
     let own_name = header_value(&request, "Host").is_none_or(access::is_local_host);
     let reply = if !allowed {
-        text(403, "This page is only available from the home network.")
+        refused(request.remote_addr().map(|addr| addr.ip()))
     } else if !own_name {
         text(
             403,
@@ -742,6 +760,23 @@ mod tests {
         );
         assert!(valid_hosts(&[host("AA:BB:CC:00:00:01", None)]).is_err());
         assert!(valid_hosts(&[host("aa:bb:cc:00:00:01", Some("<script>"))]).is_err());
+    }
+
+    #[test]
+    fn without_allow_every_private_network_gets_in() {
+        let args = |list: &[&str]| list.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+        let ip = |s: &str| s.parse::<IpAddr>().unwrap();
+        let (lan, vpn, internet) = (ip("192.168.1.20"), ip("10.1.0.2"), ip("8.8.8.8"));
+
+        let default = parse_args(args(&[]).into_iter()).unwrap().allow;
+        assert!(default.permits(lan) && default.permits(vpn));
+        assert!(!default.permits(internet));
+
+        let named = parse_args(args(&["--allow", "192.168.1.0/24"]).into_iter())
+            .unwrap()
+            .allow;
+        assert!(named.permits(lan));
+        assert!(!named.permits(vpn), "a named list replaces the default");
     }
 
     #[test]
