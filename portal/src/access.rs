@@ -1,5 +1,8 @@
 //! Which client addresses may use the portal (loopback is always allowed), and which
 //! names it answers to.
+//!
+//! Without `--allow` every private network is let in: the home network and whatever VPN
+//! leads into it. `--allow` replaces that with the networks it names.
 
 use std::fmt;
 use std::net::{IpAddr, Ipv4Addr};
@@ -10,7 +13,29 @@ pub struct Allow {
     nets: Vec<(Ipv4Addr, u8)>,
 }
 
+/// The address ranges that are never routed on the internet: home and office networks
+/// (RFC 1918) and the shared range (RFC 6598) that VPNs such as Tailscale hand out. A client
+/// with one of these addresses is in the house or came in through a VPN.
+const PRIVATE_NETWORKS: [(Ipv4Addr, u8); 4] = [
+    (Ipv4Addr::new(10, 0, 0, 0), 8),
+    (Ipv4Addr::new(172, 16, 0, 0), 12),
+    (Ipv4Addr::new(192, 168, 0, 0), 16),
+    (Ipv4Addr::new(100, 64, 0, 0), 10),
+];
+
 impl Allow {
+    /// What is allowed when no network was named: every private one.
+    pub fn private_networks() -> Self {
+        Self {
+            nets: PRIVATE_NETWORKS.to_vec(),
+        }
+    }
+
+    /// No network was named with [`Allow::add`].
+    pub fn is_empty(&self) -> bool {
+        self.nets.is_empty()
+    }
+
     pub fn add(&mut self, cidr: &str) -> Result<(), String> {
         let bad = || format!("--allow {cidr:?}: expected an IPv4 network like 192.168.1.0/24");
         let (addr, len) = cidr.split_once('/').ok_or_else(bad)?;
@@ -94,6 +119,23 @@ mod tests {
         assert!(!allow.permits(ip("8.8.8.8")));
         assert!(allow.add("192.168.1.0/33").is_err());
         assert!(allow.add("192.168.1.0").is_err());
+    }
+
+    #[test]
+    fn private_networks_let_the_home_and_a_vpn_in() {
+        let allow = Allow::private_networks();
+        for inside in [
+            "192.168.1.20",
+            "10.1.0.2",
+            "172.31.255.254",
+            "100.100.1.1",
+            "127.0.0.1",
+        ] {
+            assert!(allow.permits(inside.parse().unwrap()), "{inside}");
+        }
+        for outside in ["8.8.8.8", "172.32.0.1", "100.128.0.1", "192.169.0.1"] {
+            assert!(!allow.permits(outside.parse().unwrap()), "{outside}");
+        }
     }
 
     #[test]

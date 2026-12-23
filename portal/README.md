@@ -105,7 +105,11 @@ The live page asks twice a second but receives little: `GET /api/live?since=<seq
 (about 1 KB instead of 80 KB). The page updates its rows and charts in place and stops asking
 while its tab is hidden.
 
-Access is refused (403) to any address outside `--allow` networks; loopback is always allowed.
+Access is refused (403) to any address outside the allowed networks; loopback is always
+allowed. Without `--allow` those are all the private networks (`10.0.0.0/8`, `172.16.0.0/12`,
+`192.168.0.0/16`, `100.64.0.0/10`): the home network and a VPN that leads into it, never an
+address from the internet. With `--allow` they are only the networks you name, so a VPN has to
+be named too. The refusal tells the client its own address, which is the network to add.
 A request whose `Host` is not an IP address, a name without dots or a local name (`.lan`,
 `.local`, `.localhost`, `.internal`, `.home.arpa`) is refused too: that is a page from outside
 whose name was pointed at the portal (DNS rebinding).
@@ -162,8 +166,9 @@ the boundary.
 cargo run --release -- --listen 127.0.0.1:8090 --data /tmp/plan.json
 ```
 
-Open <http://127.0.0.1:8090>. Options: `--allow 192.168.1.0/24` lets the home network in
-(repeatable; without it only this PC can open the page), `--router router` and
+Open <http://127.0.0.1:8090>. Options: `--listen 0.0.0.0:8080` opens the portal to the home
+network and to a VPN into it, `--allow 192.168.1.0/24` narrows that to the networks you name
+(repeatable: add your VPN's network, e.g. `--allow 10.1.0.0/24`, to keep it), `--router router` and
 `--ha homeassistant.local:8123 --ha-token-file FILE` are the two sources of "New devices",
 `--listener csi-listener.lan --listener-token-file FILE` enables the Listener view,
 `--plan-image FILE.png` shows your own drawing.
